@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <div class="popup-header">
+      <span class="popup-logo">📊</span>
+      <h2 class="popup-title">TradingView Coin Info</h2>
+    </div>
+    
+    <div class="popup-body">
+      <div class="form-group">
+        <label for="popup-select-source">Nguồn dữ liệu Market Cap</label>
+        <select id="popup-select-source" class="form-select">
+          <option value="coingecko">CoinGecko</option>
+          <option value="coinmarketcap">CoinMarketCap</option>
+          <option value="dexscreener">DexScreener (Keyless)</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="popup-cg-key-group">
+        <label for="popup-input-cg-key">CoinGecko Demo API Key</label>
+        <input type="password" id="popup-input-cg-key" class="form-input" placeholder="CG-xxxxxx">
+        <div class="help-text">Nhận Demo Key miễn phí tại <a href="https://www.coingecko.com/en/api" target="_blank">CoinGecko Dev Portal</a>.</div>
+      </div>
+
+      <div class="form-group" id="popup-cmc-key-group" style="display:none;">
+        <label for="popup-input-cmc-key">CoinMarketCap API Key</label>
+        <input type="password" id="popup-input-cmc-key" class="form-input" placeholder="Nhập API Key">
+        <div class="help-text">Nhận API Key miễn phí tại <a href="https://pro.coinmarketcap.com/" target="_blank">CoinMarketCap Portal</a>.</div>
+      </div>
+
+      <div class="form-group">
+        <label for="popup-select-refresh">Tự động làm mới (Auto-Refresh)</label>
+        <select id="popup-select-refresh" class="form-select">
+          <option value="0">Tắt tự động</option>
+          <option value="10">Mỗi 10 giây</option>
+          <option value="30">Mỗi 30 giây</option>
+          <option value="60">Mỗi 60 giây</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="popup-footer">
+      <span id="save-status"></span>
+      <button id="btn-save-popup" class="btn-save">Lưu cấu hình</button>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
