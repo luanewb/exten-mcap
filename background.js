@@ -14,7 +14,7 @@ function getBaseSymbol(symbol) {
 
 let productsCache = null;
 let cacheTime = 0;
-const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes in milliseconds
+const CACHE_DURATION = 4 * 60 * 60 * 1000; // 4 hours in milliseconds
 
 async function fetchProductsList() {
   const url = "https://www.binance.com/bapi/asset/v2/public/asset-service/product/get-products";
