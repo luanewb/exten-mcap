@@ -337,6 +337,10 @@
         <span class="info-label">Vol 24h Binance (USDT)</span>
         <span id="info-volume" class="info-value">-</span>
       </div>
+      <div class="info-row" id="row-binance-tag" style="display: none;">
+        <span class="info-label">Nhãn Binance</span>
+        <span id="info-binance-tag" class="info-value">-</span>
+      </div>
       
       <div id="widget-footer">
         <span id="widget-source" class="source-badge">CoinGecko</span>
@@ -666,6 +670,22 @@
       volEl.textContent = formatUSD(data.binance.volume24h);
     } else {
       volEl.textContent = "N/A (Không có trên Binance)";
+    }
+
+    // Render Binance Tag row
+    const tagRow = document.getElementById("row-binance-tag");
+    const tagVal = document.getElementById("info-binance-tag");
+    if (tagRow && tagVal) {
+      if (data.binance && (data.binance.isMonitoring || data.binance.isSeed)) {
+        tagRow.style.display = "flex";
+        if (data.binance.isMonitoring) {
+          tagVal.innerHTML = `<span class="tag-badge monitoring-badge" style="margin-left: 0;">⚠️ Monitoring</span>`;
+        } else if (data.binance.isSeed) {
+          tagVal.innerHTML = `<span class="tag-badge seed-badge" style="margin-left: 0;">🌱 Seed</span>`;
+        }
+      } else {
+        tagRow.style.display = "none";
+      }
     }
 
     // Render Updated Time

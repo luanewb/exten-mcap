@@ -12,7 +12,84 @@ function getBaseSymbol(symbol) {
   return cleanSymbol;
 }
 
-// Fetch Binance 24h ticker info and exchangeInfo for tags (Monitoring, Seed)
+let productsCache = null;
+let cacheTime = 0;
+const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes in milliseconds
+
+async function fetchProductsList() {
+  const url = "https://www.binance.com/bapi/asset/v2/public/asset-service/product/get-products";
+  try {
+    const response = await fetch(url);
+    if (response.ok) {
+      const json = await response.json();
+      if (json && json.data) {
+        // Save to chrome storage for persistence across Service Worker restarts
+        await chrome.storage.local.set({
+          productsCache: json.data,
+          productsCacheTime: Date.now()
+        });
+        productsCache = json.data;
+        cacheTime = Date.now();
+        return json.data;
+      }
+    }
+  } catch (err) {
+    console.error("Failed to fetch Binance products BAPI:", err.message);
+  }
+  return null;
+}
+
+async function getBinanceProductTags(cleanSymbol) {
+  const now = Date.now();
+  
+  // 1. Try memory cache first
+  if (productsCache && (now - cacheTime < CACHE_DURATION)) {
+    const product = productsCache.find(p => p.s === cleanSymbol);
+    return getTagsFromProduct(product);
+  }
+  
+  // 2. Try chrome storage cache
+  try {
+    const result = await chrome.storage.local.get(["productsCache", "productsCacheTime"]);
+    if (result.productsCache && result.productsCacheTime && (now - result.productsCacheTime < CACHE_DURATION)) {
+      productsCache = result.productsCache;
+      cacheTime = result.productsCacheTime;
+      const product = productsCache.find(p => p.s === cleanSymbol);
+      return getTagsFromProduct(product);
+    }
+  } catch (err) {
+    console.error("Error reading cache from storage:", err);
+  }
+  
+  // 3. Cache expired or missing, fetch new
+  const list = await fetchProductsList();
+  if (list) {
+    const product = list.find(p => p.s === cleanSymbol);
+    return getTagsFromProduct(product);
+  }
+  
+  // Fallback: try to use expired storage cache if available
+  try {
+    const result = await chrome.storage.local.get(["productsCache"]);
+    if (result.productsCache) {
+      const product = result.productsCache.find(p => p.s === cleanSymbol);
+      return getTagsFromProduct(product);
+    }
+  } catch (e) {}
+  
+  return { isMonitoring: false, isSeed: false };
+}
+
+function getTagsFromProduct(product) {
+  if (!product || !product.tags) {
+    return { isMonitoring: false, isSeed: false };
+  }
+  const isMonitoring = product.tags.includes("Monitoring");
+  const isSeed = product.tags.includes("Seed");
+  return { isMonitoring, isSeed };
+}
+
+// Fetch Binance 24h ticker info and BAPI tags (Monitoring, Seed)
 async function fetchBinanceData(symbol) {
   let cleanSymbol = symbol.replace(/[^A-Z0-9]/g, '').toUpperCase();
   
@@ -25,11 +102,10 @@ async function fetchBinanceData(symbol) {
   }
 
   const tickerUrl = `https://api.binance.com/api/v3/ticker/24hr?symbol=${cleanSymbol}`;
-  const infoUrl = `https://api.binance.com/api/v3/exchangeInfo?symbol=${cleanSymbol}`;
 
-  const [tickerRes, infoRes] = await Promise.all([
+  const [tickerRes, tagsData] = await Promise.all([
     fetch(tickerUrl).catch(() => null),
-    fetch(infoUrl).catch(() => null)
+    getBinanceProductTags(cleanSymbol).catch(() => ({ isMonitoring: false, isSeed: false }))
   ]);
 
   if (!tickerRes || !tickerRes.ok) {
@@ -37,26 +113,14 @@ async function fetchBinanceData(symbol) {
   }
 
   const tickerData = await tickerRes.json();
-  let isMonitoring = false;
-  let isSeed = false;
-
-  if (infoRes && infoRes.ok) {
-    const infoData = await infoRes.json().catch(() => null);
-    if (infoData && infoData.symbols && infoData.symbols.length > 0) {
-      const symbolInfo = infoData.symbols[0];
-      const tags = symbolInfo.tags || [];
-      isMonitoring = tags.includes("MONITORING");
-      isSeed = tags.includes("SEED");
-    }
-  }
 
   return {
     price: parseFloat(tickerData.lastPrice),
     change24h: parseFloat(tickerData.priceChangePercent),
     volume24h: parseFloat(tickerData.quoteVolume), // Volume in USDT
     baseVolume: parseFloat(tickerData.volume), // Volume in Coin
-    isMonitoring,
-    isSeed
+    isMonitoring: tagsData.isMonitoring,
+    isSeed: tagsData.isSeed
   };
 }
 

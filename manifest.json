@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TradingView Coin Info Helper",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Hiển thị Market Cap và Binance 24h Volume (USDT) trực tiếp trên TradingView.",
   "permissions": [
     "storage"
@@ -9,6 +9,7 @@
   "host_permissions": [
     "https://*.tradingview.com/*",
     "https://api.binance.com/*",
+    "https://www.binance.com/*",
     "https://api.coingecko.com/*",
     "https://demo-api.coingecko.com/*",
     "https://pro-api.coinmarketcap.com/*",
