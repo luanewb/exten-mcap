@@ -12,7 +12,7 @@ function getBaseSymbol(symbol) {
   return cleanSymbol;
 }
 
-// Fetch Binance 24h ticker info
+// Fetch Binance 24h ticker info and exchangeInfo for tags (Monitoring, Seed)
 async function fetchBinanceData(symbol) {
   let cleanSymbol = symbol.replace(/[^A-Z0-9]/g, '').toUpperCase();
   
@@ -24,17 +24,39 @@ async function fetchBinanceData(symbol) {
     cleanSymbol += "USDT";
   }
 
-  const url = `https://api.binance.com/api/v3/ticker/24hr?symbol=${cleanSymbol}`;
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Binance error: ${response.statusText}`);
+  const tickerUrl = `https://api.binance.com/api/v3/ticker/24hr?symbol=${cleanSymbol}`;
+  const infoUrl = `https://api.binance.com/api/v3/exchangeInfo?symbol=${cleanSymbol}`;
+
+  const [tickerRes, infoRes] = await Promise.all([
+    fetch(tickerUrl).catch(() => null),
+    fetch(infoUrl).catch(() => null)
+  ]);
+
+  if (!tickerRes || !tickerRes.ok) {
+    throw new Error("Binance fetch failed: ticker endpoint not responding");
   }
-  const data = await response.json();
+
+  const tickerData = await tickerRes.json();
+  let isMonitoring = false;
+  let isSeed = false;
+
+  if (infoRes && infoRes.ok) {
+    const infoData = await infoRes.json().catch(() => null);
+    if (infoData && infoData.symbols && infoData.symbols.length > 0) {
+      const symbolInfo = infoData.symbols[0];
+      const tags = symbolInfo.tags || [];
+      isMonitoring = tags.includes("MONITORING");
+      isSeed = tags.includes("SEED");
+    }
+  }
+
   return {
-    price: parseFloat(data.lastPrice),
-    change24h: parseFloat(data.priceChangePercent),
-    volume24h: parseFloat(data.quoteVolume), // Volume in USDT
-    baseVolume: parseFloat(data.volume) // Volume in Coin
+    price: parseFloat(tickerData.lastPrice),
+    change24h: parseFloat(tickerData.priceChangePercent),
+    volume24h: parseFloat(tickerData.quoteVolume), // Volume in USDT
+    baseVolume: parseFloat(tickerData.volume), // Volume in Coin
+    isMonitoring,
+    isSeed
   };
 }
 

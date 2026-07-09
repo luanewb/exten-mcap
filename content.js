@@ -169,6 +169,36 @@
       color: #f23645;
     }
 
+    .tag-badge {
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: bold;
+      margin-left: 6px;
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+    }
+
+    .monitoring-badge {
+      background: rgba(242, 54, 69, 0.15);
+      color: #f23645;
+      border: 1px solid rgba(242, 54, 69, 0.3);
+      animation: pulse-border 2s infinite;
+    }
+
+    .seed-badge {
+      background: rgba(255, 152, 0, 0.15);
+      color: #ff9800;
+      border: 1px solid rgba(255, 152, 0, 0.3);
+    }
+
+    @keyframes pulse-border {
+      0% { border-color: rgba(242, 54, 69, 0.3); box-shadow: 0 0 0 rgba(242, 54, 69, 0); }
+      50% { border-color: rgba(242, 54, 69, 0.7); box-shadow: 0 0 6px rgba(242, 54, 69, 0.25); }
+      100% { border-color: rgba(242, 54, 69, 0.3); box-shadow: 0 0 0 rgba(242, 54, 69, 0); }
+    }
+
     /* Settings Panel */
     #widget-settings {
       display: none;
@@ -573,7 +603,28 @@
   }
 
   function renderData(data) {
-    document.getElementById("widget-title").textContent = data.symbol;
+    const titleContainer = document.getElementById("widget-title-container");
+    titleContainer.innerHTML = `
+      <span id="widget-logo">📊</span>
+      <span id="widget-title">${data.symbol}</span>
+    `;
+
+    if (data.binance) {
+      if (data.binance.isMonitoring) {
+        const badge = document.createElement("span");
+        badge.className = "tag-badge monitoring-badge";
+        badge.textContent = "⚠️ Monitoring";
+        badge.title = "Đồng coin thuộc danh sách Cảnh báo rủi ro (Monitoring Tag) của Binance. Có nguy cơ bị hủy niêm yết.";
+        titleContainer.appendChild(badge);
+      } else if (data.binance.isSeed) {
+        const badge = document.createElement("span");
+        badge.className = "tag-badge seed-badge";
+        badge.textContent = "🌱 Seed";
+        badge.title = "Đồng coin thuộc danh sách Dự án mới (Seed Tag) của Binance. Biên độ dao động mạnh và rủi ro cao.";
+        titleContainer.appendChild(badge);
+      }
+    }
+
     document.getElementById("widget-source").textContent = config.source === "coingecko" ? "CoinGecko" : config.source === "coinmarketcap" ? "CoinMarketCap" : "DexScreener";
     
     // Render Price and 24h Change
